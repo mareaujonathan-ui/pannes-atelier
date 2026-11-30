@@ -157,7 +157,7 @@ button,.big,.wsteps span,.wsteps b{border-radius:3px !important}
 <header class="top">
   <h1>Pannes atelier – parc véhicules</h1>
   <p>Tape l'immatriculation, le modèle ou le n° de dossier, puis choisis la panne à créer : la fiche donne le montage, le schéma et les valeurs que l'apprenant doit trouver.</p>
-  <div class="tools" style="margin:0 0 14px"><button class="tb" id="fs" hidden>Plein écran</button><button class="tb" id="txt" aria-pressed="false">Texte plus grand</button><button class="tb" id="mtb">Comment monter les pannes</button><button class="tb" id="jrb">Journal des pannes</button><a class="tb" href="#" id="wzl" style="background:var(--pur);color:#fff;text-decoration:none;display:inline-flex;align-items:center">Mettre / retirer une panne (pas à pas)</a><button class="tb" id="phrb" hidden>Photos reçues</button><button class="tb" id="out">Changer de code</button><a class="tb" href="#fiches" style="text-decoration:none;display:inline-flex;align-items:center">Toutes les fiches</a></div>
+  <div class="tools" style="margin:0 0 14px"><button class="tb" id="fs" hidden>Plein écran</button><button class="tb" id="txt" aria-pressed="false">Texte plus grand</button><button class="tb" id="mtb">Comment monter les pannes</button><button class="tb" id="jrb">Journal des pannes</button><button class="tb" id="rst" style="background:#E46C0A;color:#fff;border-color:#E46C0A">Réinitialiser l'écran</button><a class="tb" href="#" id="wzl" style="background:var(--pur);color:#fff;text-decoration:none;display:inline-flex;align-items:center">Mettre / retirer une panne (pas à pas)</a><button class="tb" id="phrb" hidden>Photos reçues</button><button class="tb" id="out">Changer de code</button><a class="tb" href="#fiches" style="text-decoration:none;display:inline-flex;align-items:center">Toutes les fiches</a></div>
   <label class="plate" for="q"><span class="eu">F</span><input id="q" autocomplete="off" placeholder="Immat., modèle ou n° (ex. FJ-254-ZL, Clio, 208)" aria-label="Rechercher un véhicule"><span class="dep">49</span></label>
 </header>
 <div class="md" id="wmd" role="dialog" aria-modal="true"><div id="wmdi"></div></div>
@@ -480,6 +480,18 @@ async function apprenti(info){document.querySelector('header.top .tools').style.
   async function shrink(f){const b=await createImageBitmap(f);const s=Math.min(1,1600/Math.max(b.width,b.height));const cv=document.createElement('canvas');cv.width=Math.round(b.width*s);cv.height=Math.round(b.height*s);cv.getContext('2d').drawImage(b,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.85)}
   draw()}
 
+
+/* ---------- réinitialiser l'écran (ne pas laisser une panne affichée) ---------- */
+function resetAll(){W.step=1;W.who=[];W.extra='';W.car=null;W.sel=new Set();W.done='';W.meth=null;W.my=0;
+  try{localStorage.removeItem('pa-ww');localStorage.removeItem('pa-wt');localStorage.removeItem('pa-par')}catch(e){}
+  st.typ='';st.niv='';st.q='';hide=false;cur=null;sel=0;$('#q').value='';
+  ['#jrsec','#mtsec','#phrsec'].forEach(x=>{const e=$(x);if(e)e.hidden=true});
+  const z=$('#zoom');if(z){z.classList.remove('on')}const m=$('#wmd');if(m)m.classList.remove('on');
+  history.replaceState(null,'',location.pathname);if(DATA.length)wizard();scrollTo(0,0)}
+$('#rst').onclick=resetAll;
+{let last=Date.now();['pointerdown','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>last=Date.now(),{passive:true}));
+ setInterval(()=>{if(DATA.length&&Date.now()-last>10*60*1000&&(location.hash||W.step>1)&&!document.querySelector('#jform,#esform')){resetAll();last=Date.now()}},30000)}
+if(location.hash)history.replaceState(null,'',location.pathname);
 /* ---------- démarrage (GitHub + serveur Google) ---------- */
 (async()=>{
  const B=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));const EN=JSON.parse(document.getElementById('data').textContent);
