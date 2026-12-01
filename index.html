@@ -152,6 +152,7 @@ button,.big,.wsteps span,.wsteps b{border-radius:3px !important}
 .cvv{margin:8px 0;border:1px solid #b8c2cc;background:#fff;padding:6px 10px}.cvv summary{cursor:pointer;font-weight:bold;color:#1d4f91;padding:4px 0}.cvv h4{margin:10px 0 4px}.cvt{border-collapse:collapse;width:100%;font-size:13px}.cvt th,.cvt td{border:1px solid #b8c2cc;padding:4px 6px;text-align:left;vertical-align:top}.cvt th{background:#eef1f4}
 .phg{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.phc{margin:0;border:2px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}.phv{min-height:120px;border:2px dashed var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}
 .rndn{margin:8px 0;padding:8px 12px;border-left:6px solid #E46C0A;background:var(--acc2);border-radius:8px;font-weight:600}.rndbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 12px}.rndbar select{min-height:56px;font-size:18px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink)}
+.rcb{min-width:56px;min-height:44px;font-size:20px;font-weight:700;border:2px solid var(--pur);border-radius:10px;background:var(--bg);color:var(--pur);cursor:pointer}.rcb[aria-expanded="true"]{background:var(--pur);color:#fff}.rcd{display:grid;gap:10px;margin:6px 0}.rcc{border:2px solid var(--line);border-radius:10px;padding:8px 10px}.rcv,.rcp{font:inherit;background:none;border:0;color:var(--ink);cursor:pointer;text-align:left;padding:4px 0}.rcv{font-size:19px}.rcp{text-decoration:underline}.rcc ul{margin:4px 0 0;padding-left:22px}
 </style>
 </head>
 <body>
@@ -363,10 +364,18 @@ setInterval(()=>{try{if(W.who.length&&Date.now()-(+localStorage.getItem('pa-wt')
 let VIEW='pas';
 $('#wzl').onclick=e=>{e.preventDefault();history.replaceState(null,'',location.pathname);W.step=1;W.done='';wizard();scrollTo(0,0)};
 const wnames=()=>[...W.who,...W.extra.split(',').map(x=>x.trim()).filter(Boolean)].join(', ');
-function recap(){const M={};for(const n of FORM)M[n]={cars:new Set(),n:0};
-  JR.list.filter(e=>e.statut==='en place').forEach(e=>String(e.par||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(n=>{M[n]=M[n]||{cars:new Set(),n:0};M[n].cars.add(e.immat);M[n].n++}));
+let RCO=null;
+function recap(){const M={};for(const n of FORM)M[n]={cars:new Set(),n:0,L:[]};
   const tot=JR.list.filter(e=>e.statut==='en place');
-  return `<h2>Récapitulatif par formateur (pannes en place)</h2><table class="rc"><tr><th>Formateur</th><th style="text-align:right">Voitures</th><th style="text-align:right">Pannes en place</th></tr>${Object.entries(M).map(([n,o])=>`<tr><td>${esc(n)}</td><td class="n">${o.cars.size}</td><td class="n">${o.n}</td></tr>`).join('')}<tr><th>Total atelier</th><th style="text-align:right">${new Set(tot.map(e=>e.immat)).size}</th><th style="text-align:right">${tot.length}</th></tr></table><p class="note">Une panne mise à deux formateurs compte pour chacun des deux.</p>`}
+  tot.forEach(e=>String(e.par||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(n=>{M[n]=M[n]||{cars:new Set(),n:0,L:[]};M[n].cars.add(e.immat);M[n].n++;M[n].L.push(e)}));
+  const det=L=>{if(!L.length)return '<p class="note" style="margin:6px 0">Aucune panne en place.</p>';const G=new Map();L.forEach(e=>{const k=e.veh+'|'+e.immat;if(!G.has(k))G.set(k,[]);G.get(k).push(e)});
+    return `<div class="rcd">${[...G.entries()].map(([k,E])=>{const di=DATA.findIndex(d=>d.v[0]===E[0].veh),d=DATA[di];
+      return `<div class="rcc"><button class="rcv" data-go="${di}">${d?plate(d.v):esc(E[0].immat)} <b>${esc(d?d.v[2]+' '+d.v[3]:'')}</b> – ${E.length} panne${E.length>1?'s':''}</button><ul>${E.map(e=>`<li><button class="rcp" data-go="${di}" data-pi="${(d?d.p.findIndex(p=>plain(p.titre)===e.titre):-1)}">n° ${esc(e.pn||((e.pi|0)+1))} – ${esc(e.titre)}</button> <span class="note">depuis le ${esc(fd(e.date))}${e.par?' ('+esc(e.par)+')':''}</span></li>`).join('')}</ul></div>`}).join('')}</div>`};
+  const row=(n,o,k)=>`<tr><td>${esc(n)}</td><td class="n"><button class="rcb" data-rc="${esc(k)}" aria-expanded="${RCO===k}">${o.cars.size}</button></td><td class="n"><button class="rcb" data-rc="${esc(k)}" aria-expanded="${RCO===k}">${o.n}</button></td></tr>${RCO===k?`<tr><td colspan="3">${det(o.L)}</td></tr>`:''}`;
+  return `<h2>Récapitulatif par formateur (pannes en place)</h2><p class="note">Touchez un chiffre pour voir les voitures et les pannes.</p><table class="rc"><tr><th>Formateur</th><th style="text-align:right">Voitures</th><th style="text-align:right">Pannes en place</th></tr>${Object.entries(M).map(([n,o])=>row(n,o,n)).join('')}${row('Total atelier',{cars:new Set(tot.map(e=>e.immat)),n:tot.length,L:tot},'*')}</table><p class="note">Une panne mise à deux formateurs compte pour chacun des deux.</p>`}
+document.addEventListener('click',ev=>{const b=ev.target.closest('.rcb,.rcv,.rcp');if(!b)return;
+  if(b.classList.contains('rcb')){RCO=RCO===b.dataset.rc?null:b.dataset.rc;const y=scrollY;if(VIEW==='pas')wizard();scrollTo(0,y);const tb=document.querySelector('table.rc button[aria-expanded="true"]');if(tb)tb.closest('tr').scrollIntoView({block:'nearest'});return}
+  const di=+b.dataset.go;if(!(di>=0))return;const pi=b.dataset.pi!=null?+b.dataset.pi:-1;go('v'+di+(pi>=0?'-p'+(pi+1):''))});
 function wsteps(){return `<div class="steps">${['1 Qui ?','2 Voiture','3 Pannes','4 Valider'].map((t,i)=>`<span class="${W.step===i+1?'on':''}">${t}</span>`).join('')}</div>`}
 function methode(d,i){W.meth=i;W.my=scrollY;wizard();const w=document.querySelector('.wz');if(w)w.scrollIntoView({block:'start'});else scrollTo(0,0)}
 function methHtml(){const d=DATA[W.car],i=W.meth,p=d.p[i],s=schema(p),sl=W.sel.has(i);const R=(l,h,c='')=>h?`<div class="row ${c}"><b>${l}</b><div>${h}</div></div>`:'';
@@ -497,7 +506,7 @@ function pickRand(d,idx){const on=new Set(enPlace(d.v[0]).map(e=>e.pi));const C=
 let RNDN='';
 /* ---------- réinitialiser l'écran (ne pas laisser une panne affichée) ---------- */
 function alertR(t){const n=document.querySelector('.rndn')||document.createElement('p');n.className='rndn';n.textContent=t;const b=document.getElementById('rnd')||document.getElementById('wrnd');if(b&&!n.isConnected)b.closest('div').after(n)}
-function resetAll(){W.rnd='';W.step=1;W.who=[];W.extra='';W.car=null;W.sel=new Set();W.done='';W.meth=null;W.my=0;
+function resetAll(){RCO=null;W.rnd='';W.step=1;W.who=[];W.extra='';W.car=null;W.sel=new Set();W.done='';W.meth=null;W.my=0;
   try{localStorage.removeItem('pa-ww');localStorage.removeItem('pa-wt');localStorage.removeItem('pa-par')}catch(e){}
   st.typ='';st.niv='';st.q='';hide=false;cur=null;sel=0;$('#q').value='';
   ['#jrsec','#mtsec','#phrsec'].forEach(x=>{const e=$(x);if(e)e.hidden=true});
